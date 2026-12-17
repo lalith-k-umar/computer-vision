@@ -1,0 +1,41 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Model checkpoints and weights
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+
+# Training runs and experiment outputs
+cad_runs/
+vb_h256_runs/
+vb_v2_runs/
+demo_outputs/
+
+# Logs and scheduler output
+logs/
+test_eval_logs/
+*.log
+*.o[0-9]*
+*.e[0-9]*
+
+# Generated figures
+figs/
+figs_vb_v2/
+
+# Dataset files
+datasets/
+*.pkl
+*.pickle
+*.npy
+*.npz
+
+# Temporary files
+.DS_Store
+*.tmp
+# Always include required model files
+!models/
+!models/**

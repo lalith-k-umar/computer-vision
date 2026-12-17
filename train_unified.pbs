@@ -1,0 +1,19 @@
+#!/bin/bash
+#PBS -N BiCausal-Unified
+#PBS -q workq
+#PBS -l nodes=1:ppn=8
+#PBS -l ngpus=1
+#PBS -l mem=32gb
+#PBS -l walltime=48:00:00
+#PBS -j oe
+#PBS -o /home/s_divya2/GroupActivity/data/volleyball/GAR-MM/logs/unified_train.log
+
+source ~/.bashrc
+conda activate groupformer_mamba
+
+# Use conda's own libstdc++ instead of the old system GCC 7.2.0
+export LD_LIBRARY_PATH=$CONDA_PREFIX/lib:$LD_LIBRARY_PATH
+
+cd /home/s_divya2/GroupActivity/data/volleyball/GAR-MM
+
+python main.py train --cfg configs/volleyball_unified.yml

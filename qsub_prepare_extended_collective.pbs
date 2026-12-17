@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+#PBS -N cad-extended-prep
+#PBS -l nodes=1:ppn=8
+#PBS -l ngpus=1
+#PBS -l mem=32gb
+#PBS -l walltime=48:00:00
+#PBS -j oe
+
+set -euo pipefail
+
+cd "${PBS_O_WORKDIR:?Submit this job from the project directory}"
+
+PYTHON_BIN="${PYTHON_BIN:-$HOME/miniconda3/envs/groupformer_mamba/bin/python}"
+ROOT="/home/s_divya2/GroupActivity/data/volleyball/GAR-MM/collective"
+OUTPUT_ROOT="/home/s_divya2/GroupActivity/data/volleyball/GAR-MM/collective_extended"
+
+if [[ ! -x "$PYTHON_BIN" ]]; then
+    echo "Python executable not found: $PYTHON_BIN" >&2
+    echo "Submit with -v PYTHON_BIN=/path/to/environment/bin/python" >&2
+    exit 2
+fi
+for required in \
+    "$ROOT/annotations.pkl" \
+    "$ROOT/tracks_normalized.pkl" \
+    "$ROOT/tracks_normalized_with_person_action_label.pkl" \
+    "$ROOT/ActivityTracks.tar.gz" \
+    "$ROOT/extended_source"; do
+    if [[ ! -e "$required" ]]; then
+        echo "Required dataset input not found: $required" >&2
+        exit 2
+    fi
+done
+
+for video_id in $(seq 45 72); do
+    if [[ ! -d "$ROOT/extended_source/seq${video_id}" ]]; then
+        echo "Missing required extended sequence: $ROOT/extended_source/seq${video_id}" >&2
+        exit 2
+    fi
+done
+if [[ -e "$OUTPUT_ROOT" || -e "${OUTPUT_ROOT}.building" ]]; then
+    echo "Output/staging path already exists; inspect it before rerunning: $OUTPUT_ROOT" >&2
+    exit 2
+fi
+
+mkdir -p logs
+JOB_ID="${PBS_JOBID:-manual}"
+exec >"logs/extended-prep-${JOB_ID}.log" 2>&1
+
+export PYTHONUNBUFFERED=1
+export LD_LIBRARY_PATH="$(dirname "$(dirname "$PYTHON_BIN")")/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+echo "Job: ${JOB_ID}"
+echo "Host: $(hostname)"
+echo "Working directory: ${PBS_O_WORKDIR}"
+echo "Python: ${PYTHON_BIN}"
+echo "Source: ${ROOT}"
+echo "Output: ${OUTPUT_ROOT}"
+
+"$PYTHON_BIN" -c "import torch; print('PyTorch:', torch.__version__); print('CUDA available:', torch.cuda.is_available()); assert torch.cuda.is_available(), 'CUDA GPU was not allocated or CUDA is unavailable'; print('GPU:', torch.cuda.get_device_name(0))"
+
+"$PYTHON_BIN" prepare_extended_collective.py \
+    --source-root "$ROOT" \
+    --extended-source "$ROOT/extended_source" \
+    --trajectory-archive "$ROOT/ActivityTracks.tar.gz" \
+    --output-root "$OUTPUT_ROOT"
+
+echo "Extended CAD preparation completed at $(date -Is)"

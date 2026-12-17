@@ -1,0 +1,123 @@
+exp_name: Bi-Causal-Mamba
+
+
+# -- Dataset settings
+dataset_name: volleyball
+dataset_dir: /home/nfs/zyl/dataset/volleyball
+olympic_split: False
+joints_folder_name: joints
+tracklets_file_name: tracks_normalized.pkl
+person_action_label_file_name: tracks_normalized_with_person_action_label.pkl
+ball_trajectory_folder_name: volleyball_ball_annotation
+joint_graph_path: /home/nfs/zyl/code/GAR/Bi-Causal/models/joint_graph.txt
+ball_trajectory_use: True
+
+horizontal_flip_augment: True
+horizontal_flip_augment_purturb: True
+horizontal_move_augment: True
+horizontal_move_augment_purturb: True
+vertical_move_augment: True
+vertical_move_augment_purturb: True
+agent_dropout_augment: True
+
+image_h: 720
+image_w: 1280
+num_classes: 8
+num_person_action_classes: 10
+frame_start_idx: 5
+frame_end_idx: 14
+frame_sampling: 1
+N: 12
+J: 17
+T: 10
+recollect_stats_train: True
+
+
+# -- Training settings
+seed: 16
+batch_size: 32
+num_epochs: 100
+num_workers: 8
+optimizer: 'adam'
+learning_rate: 0.0001
+weight_decay: 0.0005
+
+
+# -- Learning objective settings
+loss_coe_relation: 2
+loss_coe_inter: 2
+loss_coe_group: 2
+loss_coe_last_TNT: 3
+loss_coe_person: 1
+use_group_activity_weights: False
+use_person_action_weights: False
+
+
+# -- Contrastive cluster assignment
+nmb_prototypes: 500
+temperature: 0.1
+sinkhorn_iterations: 10
+loss_coe_constrastive_clustering: 0.1
+
+
+# -- Model settings
+model_type: bi-causal
+group_person_frame_idx: 5
+joint_initial_feat_dim: 8
+joint_wo_coords_dim: 2
+num_gcn_layers: 3
+max_num_tokens: 10
+max_times_embed: 100
+time_position_embedding_type: absolute_learned_1D
+max_image_positions_h: 1000
+max_image_positions_w: 1500
+image_position_embedding_type: learned_fourier_2D
+
+# ------ Multiscale Mamba settings
+# (nhead keys removed; Mamba uses d_state instead of attention heads)
+projection_batchnorm: False
+projection_dropout: 0.3
+hidden_dim: 512
+trans_layers: 2
+
+# Global Mamba architecture params (shared across all levels unless overridden)
+mamba_d_state: 16         # SSM state expansion factor  (replaces nhead)
+mamba_d_conv: 4           # Local depthwise conv kernel width
+mamba_expand: 2           # Inner-dim expansion factor  (expand * d_model = inner dim)
+mamba_activation: gelu    # Activation for FFN inside Mamba layers
+mamba_dim_feedforward: 1024  # FFN hidden dim (shared default)
+
+# Per-level dropout (mirrors old innerTx_dropout / middleTx_dropout etc.)
+innerMamba_dropout: 0.5   # joint-level Mamba block
+middleMamba_dropout: 0.3  # person-level Mamba block
+outerMamba_dropout: 0.3   # relation + interaction Mamba blocks
+groupMamba_dropout: 0.2   # group-level Mamba block
+
+# STTR (spatio-temporal) Mamba settings  (used by STTR_trans / Relation_Trans)
+sttr_mamba_d_state: 16
+sttr_mamba_d_conv: 4
+sttr_mamba_expand: 2
+sttr_mamba_dim_feedforward: 1024
+sttr_mamba_dropout: 0.1
+
+# ------ Final classifier settings
+classifier_use_batchnorm: true
+classifier_dropout: 0
+
+
+
+# -- Runtime settings
+gpu:
+  - 0
+#  - 1
+#   - 2
+#   - 3
+#   - 4
+#   - 5
+#   - 6
+#   - 7
+dev: 0
+
+# -- Output settings
+checkpoint_dir: ./checkpoints/
+log_dir: ./logs/
